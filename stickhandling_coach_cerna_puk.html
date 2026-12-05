@@ -1,0 +1,84 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>Stickhandling Coach – překážky</title>
+<style>
+:root{--bg:#101820;--panel:#192630;--line:#314653;--text:#f4f7f8;--muted:#a9bac4;--green:#a6e22e;--orange:#ff9d3d;--red:#ff5555}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,Arial}header{padding:14px;background:#0b1218;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0}main{max-width:1100px;margin:auto;padding:12px;display:grid;grid-template-columns:1.6fr .9fr;gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}.stage{position:relative;background:#05090c;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}video,canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}canvas{pointer-events:none}#placeholder{color:var(--muted);text-align:center;padding:20px}.row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}button,select{background:#263b48;color:white;border:1px solid #45606e;border-radius:9px;padding:11px;font:inherit}button.primary{background:var(--green);color:#14200a;border:0;font-weight:bold}button:disabled{opacity:.45}.hint{font-size:13px;color:var(--muted);line-height:1.45}.status{color:var(--orange);font-size:13px;min-height:20px;margin-top:8px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.stat{background:#101a21;border:1px solid var(--line);border-radius:10px;padding:10px}.stat b{display:block;font-size:25px}.stat span{font-size:12px;color:var(--muted)}.control{display:grid;gap:6px;margin:12px 0}.control label{font-size:13px;color:var(--muted)}select{width:100%}.progress{height:8px;background:#0c141a;border-radius:20px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green)}footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}@media(max-width:750px){main{grid-template-columns:1fr}.stage{aspect-ratio:4/3}}
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+</head><body>
+<header><h1>🏒 Stickhandling Coach – překážky</h1><small>Android tablet · kamera shora · slalom</small></header>
+<main><section class="panel"><div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="cv"></canvas><div id="placeholder">Umísti tablet bezpečně shora nad tréninkovou plochu. Zapni kameru a vyber barvu puku.</div></div>
+<div class="row"><button class="primary" id="cam">Zapnout kameru</button><select id="detectMode" style="max-width:175px"><option value="color">Barevný puk</option><option value="black">Černý puk (test)</option></select><button id="pick" disabled>Označit puk</button><button id="track" disabled>Sledovat puk</button><button id="stop" disabled>Vypnout</button></div><p class="hint">Vyber barevný nebo černý puk. U černého puku klepni na jeho střed při kalibraci; prototyp hledá tmavý kompaktní objekt v okolí poslední polohy. Výsledek závisí na světle a kontrastu.</p><div class="status" id="status">Kamera není zapnutá.</div>
+<div class="stats"><div class="stat"><b id="gates">0</b><span>projeté branky</span></div><div class="stat"><b id="faults">0</b><span>dotyky kuželů</span></div><div class="stat"><b id="speed">0</b><span>rychlost (px/s)</span></div><div class="stat"><b id="time">00:00</b><span>čas tréninku</span></div><div class="stat"><b id="avgReaction">—</b><span>průměrná reakce (s)</span></div><div class="stat"><b id="accuracy">0%</b><span>úspěšnost reakcí</span></div></div></section>
+<aside class="panel"><h3>Tréninková dráha</h3><div class="control"><label>Obtížnost</label><select id="level"><option value="easy">Začátečník – široký slalom</option><option value="hard">Pokročilý – úzký slalom</option></select></div><div class="control"><label>Typ cvičení</label><select id="mode"><option value="slalom">Slalom mezi kužely</option><option value="gates">Průjezd brankami</option><option value="random">Náhodná dráha</option></select></div><div class="control"><label>Počet překážek</label><select id="count"><option>3</option><option selected>5</option><option>7</option></select></div><button class="primary" id="course" style="width:100%">Vytvořit novou dráhu</button><button id="start" style="width:100%;margin-top:8px">Začít trénink</button><button class="primary" id="reaction" style="width:100%;margin-top:8px">Spustit reakční trénink</button><button id="reset" style="width:100%;margin-top:8px">Vynulovat výsledky</button><h3 style="margin-top:20px">Postup</h3><div class="progress"><i id="bar"></i></div><p class="hint" id="progress">0 z 5 branek</p><p class="hint">Reakční trénink: po rozsvícení šipky převeď puk do vyznačené poloviny plochy. Pravidla slalomu: projeď pukem mezi kužely a vyhni se červeným překážkám. Za projetou branku získáš bod, za kontakt s kuželem se započítá chyba.</p><p class="hint"><b>Rozpoznání černého puku:</b> experimentální detekce tmavé kompaktní oblasti v okolí poslední známé polohy. Hokejka se zatím nezpracovává jako samostatný objekt; odlesky, stíny a tmavá podlaha mohou způsobit chyby.</p><p class="hint"><b>Omezení prototypu:</b> překážky jsou zatím virtuální grafika, aplikace nerozpoznává skutečné fyzické kužely ani přesný kontakt hokejky s pukem. Pro přesnější vyhodnocení bude potřeba kalibrace kamery a pokročilejší rozpoznávání obrazu.</p></aside></main><footer>Kamera vyžaduje HTTPS nebo localhost a povolení přístupu. Tablet bezpečně upevni mimo dosah puku.</footer>
+<script>
+const $=id=>document.getElementById(id),v=$('video'),c=$('cv'),x=c.getContext('2d',{willReadFrequently:true});let stream=null,sample=null,run=false,raf=0,last=null,trail=[],obs=[],gates=[],done=new Set(),hit=new Set(),score=0,faults=0,startAt=0,timer=null,reactionMode=false,targetSide=null,signalAt=0,reactionTimer=null,reactionTimes=[],reactionAttempts=0,reactionGood=0;
+function resize(){let r=v.getBoundingClientRect();c.width=Math.max(1,r.width*devicePixelRatio);c.height=Math.max(1,r.height*devicePixelRatio);draw()}window.onresize=resize;
+function make(){let n=+$('count').value,hard=$('level').value==='hard',mode=$('mode').value;obs=[];gates=[];done.clear();hit.clear();score=0;faults=0;for(let i=0;i<n;i++){let y=.18+i*.64/Math.max(1,n-1),o=mode==='random'?.2+Math.random()*.6:(i%2?.66:.34);if(mode==='gates'){let gap=hard?.16:.22;obs.push({id:'l'+i,x:.5-gap,y,r:.03},{id:'r'+i,x:.5+gap,y,r:.03});gates.push({id:i,y,x1:.5-gap,x2:.5+gap,done:false})}else{obs.push({id:String(i),x:o,y,r:hard?.045:.035});gates.push({id:i,y,x1:.38,x2:.62,done:false})}}stats();draw();$('status').textContent='Nová dráha připravena.'}
+function draw(){if(!c.width)return;x.clearRect(0,0,c.width,c.height);let w=c.width,h=c.height;x.save();x.setLineDash([8,7]);x.strokeStyle='#55c7ff';x.lineWidth=2;x.beginPath();x.moveTo(w/2,h*.08);x.lineTo(w/2,h*.92);x.stroke();x.restore();gates.forEach(g=>{x.strokeStyle=g.done?'#a6e22e':'#55c7ff';x.lineWidth=4;x.beginPath();x.moveTo(g.x1*w,g.y*h);x.lineTo(g.x2*w,g.y*h);x.stroke()});obs.forEach(o=>{x.fillStyle=hit.has(o.id)?'#ff5555':'#e64b3c';x.beginPath();x.arc(o.x*w,o.y*h,o.r*Math.min(w,h),0,Math.PI*2);x.fill();x.strokeStyle='white';x.stroke()});if(reactionMode&&targetSide){x.save();x.fillStyle='rgba(85,199,255,.18)';x.fillRect(targetSide==='left'?0:c.width*.68,0,c.width*.32,c.height);x.fillStyle='#55c7ff';x.font=`bold ${Math.max(28,c.width*.10)}px system-ui`;x.textAlign='center';x.fillText(targetSide==='left'?'←':'→',targetSide==='left'?c.width*.16:c.width*.84,c.height*.55);x.restore()}if(trail.length){x.strokeStyle='#a6e22e';x.lineWidth=3;x.beginPath();trail.forEach((p,i)=>i?x.lineTo(p.x*w,p.y*h):x.moveTo(p.x*w,p.y*h));x.stroke()}if(last){x.strokeStyle='#ff9d3d';x.lineWidth=3;x.beginPath();x.arc(last.x*w,last.y*h,13,0,Math.PI*2);x.stroke()}}
+function stats(){$('gates').textContent=score;$('faults').textContent=faults;$('bar').style.width=(score/Math.max(1,gates.length)*100)+'%';$('progress').textContent=score+' z '+gates.length+' branek'}
+$('cam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=stream;await v.play();$('placeholder').hidden=true;resize();$('pick').disabled=false;$('stop').disabled=false;$('cam').disabled=true;make();$('status').textContent='Kamera běží. Vyber barvu puku.'}catch(e){$('status').textContent='Kameru nelze spustit: '+e.message+'. Použij HTTPS a povol kameru.'}};
+$('pick').onclick=()=>{$('status').textContent='Klepni přesně na střed puku v obraze kamery.';c.style.pointerEvents='auto';c.onclick=e=>{let r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*v.videoWidth,py=(e.clientY-r.top)/r.height*v.videoHeight,t=document.createElement('canvas'),g=t.getContext('2d');t.width=v.videoWidth;t.height=v.videoHeight;g.drawImage(v,0,0);let d=g.getImageData(px,py,1,1).data;sample=$('detectMode').value==='black'?{black:true,x:px/t.width,y:py/t.height}:{r:d[0],g:d[1],b:d[2],x:px/t.width,y:py/t.height};last={x:sample.x,y:sample.y,t:performance.now()};c.style.pointerEvents='none';c.onclick=null;$('track').disabled=false;$('status').textContent=sample.black?'Poloha černého puku nastavena. Spusť sledování.':'Barva puku nastavena. Spusť sledování.'}};
+function detect(){
+ if(!sample||v.readyState<2)return;
+ let t=document.createElement('canvas');t.width=v.videoWidth;t.height=v.videoHeight;
+ let g=t.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0);
+ let d=g.getImageData(0,0,t.width,t.height).data, candidate=null;
+ if(!sample.black){
+  let sx=0,sy=0,n=0,th=$('level').value==='easy'?68:52;
+  for(let y=0;y<t.height;y+=3)for(let xx=0;xx<t.width;xx+=3){let i=(y*t.width+xx)*4,dr=d[i]-sample.r,dg=d[i+1]-sample.g,db=d[i+2]-sample.b;if(dr*dr+dg*dg+db*db<th*th){sx+=xx;sy+=y;n++}}
+  if(n>5&&n<t.width*t.height*.04)candidate={x:sx/n/t.width,y:sy/n/t.height};
+ }else{
+  // Locate a compact, dark connected component near the previously marked puck.
+  const step=4,gw=Math.floor(t.width/step),gh=Math.floor(t.height/step),seen=new Uint8Array(gw*gh),dark=new Uint8Array(gw*gh);
+  const cx=last?last.x*gw:sample.x*gw,cy=last?last.y*gh:sample.y*gh,rx=Math.max(22,Math.round(gw*.19)),ry=Math.max(22,Math.round(gh*.19));
+  for(let yy=Math.max(0,Math.floor(cy-ry));yy<Math.min(gh,Math.ceil(cy+ry));yy++)for(let xx=Math.max(0,Math.floor(cx-rx));xx<Math.min(gw,Math.ceil(cx+rx));xx++){
+   let i=(yy*step*t.width+xx*step)*4,lum=.299*d[i]+.587*d[i+1]+.114*d[i+2],max=Math.max(d[i],d[i+1],d[i+2]),min=Math.min(d[i],d[i+1],d[i+2]);
+   if(lum<78 && max-min<65)dark[yy*gw+xx]=1;
+  }
+  let best=null,bestDist=Infinity;
+  for(let yy=Math.max(1,Math.floor(cy-ry));yy<Math.min(gh-1,Math.ceil(cy+ry));yy++)for(let xx=Math.max(1,Math.floor(cx-rx));xx<Math.min(gw-1,Math.ceil(cx+rx));xx++){
+   let idx=yy*gw+xx;if(!dark[idx]||seen[idx])continue;
+   let q=[idx],pts=[],minx=xx,maxx=xx,miny=yy,maxy=yy;seen[idx]=1;
+   while(q.length){let z=q.pop(),qx=z%gw,qy=Math.floor(z/gw);pts.push([qx,qy]);minx=Math.min(minx,qx);maxx=Math.max(maxx,qx);miny=Math.min(miny,qy);maxy=Math.max(maxy,qy);
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){let nx=qx+ox,ny=qy+oy,ni=ny*gw+nx;if(nx>=0&&ny>=0&&nx<gw&&ny<gh&&!seen[ni]&&dark[ni]){seen[ni]=1;q.push(ni)}}
+   }
+   let area=pts.length,bw=maxx-minx+1,bh=maxy-miny+1,ratio=bw/bh,compact=Math.min(bw,bh)/Math.max(bw,bh);
+   if(area<5||area>450||compact<.48)continue;
+   let mx=pts.reduce((a,b)=>a+b[0],0)/area,my=pts.reduce((a,b)=>a+b[1],0)/area,dist=Math.hypot(mx-cx,my-cy);
+   if(dist<bestDist){bestDist=dist;best={x:mx*step/t.width,y:my*step/t.height}}
+  }
+  if(best&&bestDist<Math.max(rx,ry)*.85)candidate=best;
+ }
+ if(candidate){
+  let p={...candidate,t:performance.now()};
+  if(last){let dt=Math.max(.016,(p.t-last.t)/1000),dist=Math.hypot((p.x-last.x)*t.width,(p.y-last.y)*t.height);$('speed').textContent=(dist/dt).toFixed(1)}
+  last=p;
+  if(reactionMode&&targetSide){let reached=targetSide==='left'?p.x<.32:p.x>.68;if(reached){let ms=performance.now()-signalAt;reactionTimes.push(ms/1000);reactionAttempts++;reactionGood++;$('status').textContent='Správně! Reakce '+(ms/1000).toFixed(2)+' s';targetSide=null;clearTimeout(reactionTimer);reactionTimer=setTimeout(nextSignal,850);updateReactionStats()}}
+  trail.push({x:p.x,y:p.y});if(trail.length>45)trail.shift();
+  obs.forEach(o=>{let dd=Math.hypot((p.x-o.x)*c.width,(p.y-o.y)*c.height);if(dd<o.r*Math.min(c.width,c.height)*1.25&&!hit.has(o.id)){hit.add(o.id);faults++;$('status').textContent='Dotyk překážky – zkus větší odstup.'}});
+  gates.forEach(gg=>{if(!gg.done&&Math.abs(p.y-gg.y)<.035&&p.x>gg.x1&&p.x<gg.x2){gg.done=true;done.add(gg.id);score++;$('status').textContent='Branka projetá! Výborně.'}});
+  stats();
+ }
+ draw();
+}
+function loop(){if(!run)return;detect();raf=requestAnimationFrame(loop)}
+$('track').onclick=()=>{run=!run;$('track').textContent=run?'Pozastavit sledování':'Pokračovat ve sledování';if(run)loop();else cancelAnimationFrame(raf);$('status').textContent=run?'Sleduji puk a překážky…':'Sledování pozastaveno.'};
+$('course').onclick=make;['count','level','mode'].forEach(id=>$(id).onchange=()=>{if(stream)make()});
+$('start').onclick=()=>{if(!stream){$('status').textContent='Nejprve zapni kameru.';return}clearInterval(timer);startAt=Date.now();timer=setInterval(()=>{let s=Math.floor((Date.now()-startAt)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);$('status').textContent='Trénink běží – projížděj branky a vyhýbej se kuželům.'};
+$('reset').onclick=()=>{clearInterval(timer);$('time').textContent='00:00';trail=[];last=null;make();$('status').textContent='Výsledky vynulovány.'};
+function updateReactionStats(){$('avgReaction').textContent=reactionTimes.length?(reactionTimes.reduce((a,b)=>a+b,0)/reactionTimes.length).toFixed(2):'—';$('accuracy').textContent=reactionAttempts?Math.round(reactionGood/reactionAttempts*100)+'%':'0%'}
+function nextSignal(){if(!reactionMode)return;targetSide=Math.random()<.5?'left':'right';signalAt=performance.now();$('status').textContent=targetSide==='left'?'JEĎ VLEVO!':'JEĎ VPRAVO!';draw()}
+$('reaction').onclick=()=>{if(!stream||!sample){$('status').textContent='Nejprve zapni kameru a vyber barvu puku.';return}reactionMode=!reactionMode;clearTimeout(reactionTimer);if(reactionMode){reactionTimes=[];reactionAttempts=0;reactionGood=0;updateReactionStats();$('reaction').textContent='Ukončit reakční trénink';$('status').textContent='Připrav se…';targetSide=null;reactionTimer=setTimeout(nextSignal,1200)}else{targetSide=null;$('reaction').textContent='Spustit reakční trénink';$('status').textContent='Reakční trénink ukončen.'}draw()};
+$('stop').onclick=()=>{reactionMode=false;clearTimeout(reactionTimer);run=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;$('cam').disabled=false;$('pick').disabled=true;$('track').disabled=true;$('stop').disabled=true;$('status').textContent='Kamera vypnutá.'};make();updateReactionStats();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
+  });
+}
+</script>
+</body></html>
